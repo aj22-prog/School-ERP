@@ -1,0 +1,17 @@
+<% layout("/layouts/boilerplate") %>
+<body>
+    <h1>Students Details: </h1>
+    <ul>
+        <li><%=listing.name%></li>
+        <li><%=listing.grade%></li>
+        <li><%=listing.contact%></li>
+    </ul>
+    <a href="/listing/<%=listing._id%>/edit">Edit this student list</a>
+
+    <br><br>
+
+    <form method="POST" action="/listing/<%=listing._id%> ?_method=DELETE">
+        <button>Delete this student from list</button>
+    </form>
+    
+</body>

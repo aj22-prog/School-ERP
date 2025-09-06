@@ -1,0 +1,27 @@
+<% layout("/layouts/boilerplate") %>
+
+<div class="container mt-5">
+  <h1>Add New Student</h1>
+
+  <% if (typeof error !== 'undefined') { %>
+    <div class="alert alert-danger">
+      <%= error %>
+    </div>
+  <% } %>
+
+  <form action="/listing" method="POST">
+    <div class="mb-3">
+      <label for="name" class="form-label">Student Name</label>
+      <input type="text" class="form-control" id="name" name="listing[name]" value="<%= formData?.name || '' %>" required>
+    </div>
+    <div class="mb-3">
+      <label for="grade" class="form-label">Grade</label>
+      <input type="number" class="form-control" id="grade" name="listing[grade]" min="1" max="12" value="<%= formData?.grade || '' %>" required>
+    </div>
+    <div class="mb-3">
+      <label for="contact" class="form-label">Contact</label>
+      <input type="text" class="form-control" id="contact" name="listing[contact]" pattern="\d{10}" title="Enter a 10-digit contact number" value="<%= formData?.contact || '' %>" required>
+    </div>
+    <button type="submit" class="btn btn-primary">Create</button>
+  </form>
+</div>
