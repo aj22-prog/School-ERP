@@ -1,8 +1,8 @@
 {
   "name": "school-erp",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "School ERP System",
+  "main": "app.js",
   "scripts": {
     "start": "node app.js",
     "seed": "node init/index.js",

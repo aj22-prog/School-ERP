@@ -64,17 +64,28 @@ app.use(setUserLocals);
 // MongoDB connection
 const mongo_url = process.env.MONGO_URL || "mongodb://127.0.0.1:27017/SCHOOL-ERP";
 
-async function main() {
-  await mongoose.connect(mongo_url);
+let isConnected = false;
+async function connectDB() {
+  if (isConnected || mongoose.connection.readyState >= 1) {
+    isConnected = true;
+    return;
+  }
+  try {
+    await mongoose.connect(mongo_url);
+    isConnected = true;
+    console.log("Connected to MongoDB successfully");
+  } catch (err) {
+    console.error("MongoDB Connection Error:", err);
+  }
 }
 
-main()
-  .then(() => {
-    console.log("Connected to MongoDB successfully");
-  })
-  .catch((err) => {
-    console.error("MongoDB Connection Error:", err);
-  });
+connectDB();
+
+// Middleware to ensure DB is connected on serverless function invocations
+app.use(async (req, res, next) => {
+  await connectDB();
+  next();
+});
 
 // View engine setup
 app.set("view engine", "ejs");
@@ -696,9 +707,14 @@ app.use((req, res) => {
   res.redirect("/login");
 });
 
-// Start Server
-const PORT = process.env.PORT || 8080;
-const HOST = "0.0.0.0";
-app.listen(PORT, HOST, () => {
-  console.log(`School ERP Server is listening on http://localhost:${PORT}`);
-});
+// Start Server (Local development & fallback)
+if (process.env.NODE_ENV !== "test" && !process.env.VERCEL) {
+  const PORT = process.env.PORT || 8080;
+  const HOST = "0.0.0.0";
+  app.listen(PORT, HOST, () => {
+    console.log(`School ERP Server is listening on http://localhost:${PORT}`);
+  });
+}
+
+// Export for Vercel serverless functions
+module.exports = app;
