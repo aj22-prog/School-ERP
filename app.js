@@ -7,16 +7,13 @@ const path = require("path");
 const methodOverride = require("method-override");
 const ejsMate = require("ejs-mate");
 const session = require("express-session");
+const MongoStore = require("connect-mongo").default;
 const flash = require("connect-flash");
 
-// Models
 const Listing = require("./models/listing.js");
 const User = require("./models/user.js");
-
-// Upload Middleware
 const upload = require("./middleware");
 
-// Auth Middlewares
 const {
   isLoggedIn,
   isGuest,
@@ -26,17 +23,9 @@ const {
   setUserLocals
 } = require("./middleware/auth.js");
 
-// Cloudinary optional helper
-let cloudinary = null;
-try {
-  if (process.env.CLOUD_NAME && process.env.CLOUD_API_KEY && process.env.CLOUD_API_SECRET) {
-    cloudinary = require("./cloudConfig");
-  }
-} catch (e) {
-  console.log("Cloudinary not configured or error loading:", e.message);
-}
+const MONGO_URL = process.env.MONGO_URL || "mongodb://127.0.0.1:27017/SCHOOL-ERP";
+const SESSION_SECRET = process.env.SESSION_SECRET || "school-erp-fallback-secret-2026";
 
-// Basic Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(methodOverride("_method"));
@@ -44,25 +33,27 @@ app.engine("ejs", ejsMate);
 app.use(express.static(path.join(__dirname, "/public")));
 app.use("/uploads", express.static(path.join(__dirname, "/uploads")));
 
-// Session & Flash Setup
 app.use(
   session({
-    secret: process.env.SESSION_SECRET || "school-erp-super-secret-key-2026",
+    secret: SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
+    store: MongoStore.create({
+      mongoUrl: MONGO_URL,
+      collectionName: "sessions",
+      ttl: 60 * 60 * 24 * 7
+    }),
     cookie: {
       httpOnly: true,
-      maxAge: 1000 * 60 * 60 * 24 * 7 // 7 days
+      secure: process.env.NODE_ENV === "production",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      maxAge: 1000 * 60 * 60 * 24 * 7
     }
   })
 );
+
 app.use(flash());
-
-// Pass user and flash messages to all EJS templates
 app.use(setUserLocals);
-
-// MongoDB connection
-const mongo_url = process.env.MONGO_URL || "mongodb://127.0.0.1:27017/SCHOOL-ERP";
 
 let isConnected = false;
 async function connectDB() {
@@ -71,27 +62,29 @@ async function connectDB() {
     return;
   }
   try {
-    await mongoose.connect(mongo_url);
+    await mongoose.connect(MONGO_URL);
     isConnected = true;
     console.log("Connected to MongoDB successfully");
   } catch (err) {
-    console.error("MongoDB Connection Error:", err);
+    console.error("MongoDB Connection Error:", err.message);
+    throw err;
   }
 }
 
 connectDB();
 
-// Middleware to ensure DB is connected on serverless function invocations
 app.use(async (req, res, next) => {
-  await connectDB();
-  next();
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    next(err);
+  }
 });
 
-// View engine setup
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 
-// Helper to compute dashboard aggregates
 async function getDashboardStats() {
   const totalStudents = await Listing.countDocuments();
   const activeStudents = await Listing.countDocuments({ status: "Active" });
@@ -115,9 +108,7 @@ async function getDashboardStats() {
   const gradeMap = {};
   for (let g = 1; g <= 12; g++) gradeMap[g] = 0;
   gradeAgg.forEach(item => {
-    if (item._id >= 1 && item._id <= 12) {
-      gradeMap[item._id] = item.count;
-    }
+    if (item._id >= 1 && item._id <= 12) gradeMap[item._id] = item.count;
   });
 
   const maleCount = await Listing.countDocuments({ gender: "Male" });
@@ -139,29 +130,19 @@ async function getDashboardStats() {
       collectionRate: totalStudents > 0 ? Math.round((paidFeesCount / totalStudents) * 100) : 0
     },
     gradeDistribution: gradeMap,
-    genderStats: {
-      male: maleCount,
-      female: femaleCount,
-      other: otherGenderCount
-    },
+    genderStats: { male: maleCount, female: femaleCount, other: otherGenderCount },
     recentStudents
   };
 }
 
-// ================= AUTHENTICATION ROUTES =================
-
-// Login Page
 app.get("/login", isGuest, (req, res) => {
-  res.render("auth/login", {
-    pageTitle: "Sign In - School ERP",
-    activePage: "login"
-  });
+  res.render("auth/login", { pageTitle: "Sign In - School ERP", activePage: "login" });
 });
 
-// Login Handler
 app.post("/login", isGuest, async (req, res) => {
   try {
     const { email, password } = req.body;
+
     if (!email || !password) {
       req.flash("error", "Please provide both email and password.");
       return res.redirect("/login");
@@ -179,48 +160,36 @@ app.post("/login", isGuest, async (req, res) => {
       return res.redirect("/login");
     }
 
-    // Update last login
     user.lastLogin = new Date();
     await user.save();
 
-    // Store in session
     req.session.user = user.toSafeObject();
 
-    req.flash("success", `Welcome back, ${user.name}! (${user.role.toUpperCase()})`);
+    await new Promise((resolve, reject) => {
+      req.session.save(err => (err ? reject(err) : resolve()));
+    });
+
+    req.flash("success", `Welcome back, ${user.name}!`);
 
     const returnUrl = req.session.returnTo;
     delete req.session.returnTo;
 
-    if (returnUrl) {
-      return res.redirect(returnUrl);
-    }
-
-    if (user.role === "student") {
-      return res.redirect("/portal");
-    }
-
-    res.redirect("/dashboard");
+    if (user.role === "student") return res.redirect("/portal");
+    res.redirect(returnUrl || "/dashboard");
   } catch (err) {
     console.error("Login error:", err);
-    req.flash("error", "An error occurred during login. Please try again.");
+    req.flash("error", "Login failed. Please try again.");
     res.redirect("/login");
   }
 });
 
-// Register Page
 app.get("/register", isGuest, (req, res) => {
-  res.render("auth/register", {
-    pageTitle: "Create Account - School ERP",
-    activePage: "register"
-  });
+  res.render("auth/register", { pageTitle: "Create Account - School ERP", activePage: "register" });
 });
 
-// Register Handler
 app.post("/register", isGuest, async (req, res) => {
   try {
     const { name, email, password, role, department } = req.body;
-
-    // Allowed self-registration roles: student or teacher
     const assignedRole = role === "teacher" ? "teacher" : "student";
 
     const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
@@ -238,7 +207,6 @@ app.post("/register", isGuest, async (req, res) => {
       avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name)}`
     });
 
-    // Link student profile if matching student record exists
     if (newUser.role === "student") {
       const studentMatch = await Listing.findOne({
         $or: [
@@ -246,20 +214,19 @@ app.post("/register", isGuest, async (req, res) => {
           { name: new RegExp(name.trim(), "i") }
         ]
       });
-      if (studentMatch) {
-        newUser.studentProfile = studentMatch._id;
-      }
+      if (studentMatch) newUser.studentProfile = studentMatch._id;
     }
 
     await newUser.save();
-
     req.session.user = newUser.toSafeObject();
-    req.flash("success", `Account created successfully. Welcome, ${newUser.name}!`);
 
-    if (newUser.role === "student") {
-      return res.redirect("/portal");
-    }
+    await new Promise((resolve, reject) => {
+      req.session.save(err => (err ? reject(err) : resolve()));
+    });
 
+    req.flash("success", `Welcome, ${newUser.name}!`);
+
+    if (newUser.role === "student") return res.redirect("/portal");
     res.redirect("/dashboard");
   } catch (err) {
     console.error("Registration error:", err);
@@ -268,14 +235,12 @@ app.post("/register", isGuest, async (req, res) => {
   }
 });
 
-// Logout
 app.get("/logout", (req, res) => {
   req.session.destroy(() => {
     res.redirect("/login");
   });
 });
 
-// User Profile Page
 app.get("/profile", isLoggedIn, async (req, res) => {
   try {
     const user = await User.findById(req.session.user._id);
@@ -289,7 +254,6 @@ app.get("/profile", isLoggedIn, async (req, res) => {
   }
 });
 
-// Update Profile / Password Handler
 app.post("/profile", isLoggedIn, async (req, res) => {
   try {
     const { name, password, confirmPassword } = req.body;
@@ -307,8 +271,7 @@ app.post("/profile", isLoggedIn, async (req, res) => {
 
     await user.save();
     req.session.user = user.toSafeObject();
-
-    req.flash("success", "Profile settings updated successfully.");
+    req.flash("success", "Profile updated successfully.");
     res.redirect("/profile");
   } catch (err) {
     console.error("Profile update error:", err);
@@ -317,11 +280,8 @@ app.post("/profile", isLoggedIn, async (req, res) => {
   }
 });
 
-// ================= STUDENT PORTAL ROUTE =================
-
 app.get("/portal", isLoggedIn, async (req, res) => {
   try {
-    // If student has a linked profile, load it; otherwise fallback to first record or matching record
     let student = null;
 
     if (req.session.user.studentProfile) {
@@ -337,7 +297,6 @@ app.get("/portal", isLoggedIn, async (req, res) => {
       });
     }
 
-    // Default fallback student data for demo if no student matched
     if (!student) {
       student = (await Listing.findOne({})) || {
         name: req.session.user.name,
@@ -367,13 +326,8 @@ app.get("/portal", isLoggedIn, async (req, res) => {
   }
 });
 
-// ================= ADMIN & TEACHER DASHBOARD & CRUD ROUTES =================
-
-// Root & Dashboard (Secured: requires login. If student, redirects to /portal)
 app.get(["/", "/dashboard", "/listing/Dashboard", "/listing/dashboard"], isLoggedIn, async (req, res) => {
-  if (req.session.user.role === "student") {
-    return res.redirect("/portal");
-  }
+  if (req.session.user.role === "student") return res.redirect("/portal");
 
   try {
     const stats = await getDashboardStats();
@@ -386,14 +340,9 @@ app.get(["/", "/dashboard", "/listing/Dashboard", "/listing/dashboard"], isLogge
     console.error("Dashboard error:", err);
     res.status(500).render("listing/dashboard", {
       stats: {
-        totalStudents: 0,
-        activeStudents: 0,
-        inactiveStudents: 0,
-        avgAttendance: 0,
+        totalStudents: 0, activeStudents: 0, inactiveStudents: 0, avgAttendance: 0,
         feesStats: { paid: 0, pending: 0, overdue: 0, collectionRate: 0 },
-        gradeDistribution: {},
-        genderStats: { male: 0, female: 0, other: 0 },
-        recentStudents: []
+        gradeDistribution: {}, genderStats: { male: 0, female: 0, other: 0 }, recentStudents: []
       },
       pageTitle: "Dashboard - School ERP",
       activePage: "dashboard"
@@ -401,7 +350,6 @@ app.get(["/", "/dashboard", "/listing/Dashboard", "/listing/dashboard"], isLogge
   }
 });
 
-// All Students Directory (Admin, Principal, Teacher)
 app.get("/listing", isLoggedIn, requireRole("admin", "principal", "teacher"), async (req, res) => {
   try {
     const { search, grade, status, feesStatus, sort } = req.query;
@@ -410,11 +358,8 @@ app.get("/listing", isLoggedIn, requireRole("admin", "principal", "teacher"), as
     if (search && search.trim() !== "") {
       const regex = new RegExp(search.trim(), "i");
       filter.$or = [
-        { name: regex },
-        { rollNumber: regex },
-        { contact: regex },
-        { email: regex },
-        { parentName: regex }
+        { name: regex }, { rollNumber: regex }, { contact: regex },
+        { email: regex }, { parentName: regex }
       ];
     }
 
@@ -434,9 +379,7 @@ app.get("/listing", isLoggedIn, requireRole("admin", "principal", "teacher"), as
     const activeCount = await Listing.countDocuments({ status: "Active" });
 
     res.render("listing/index", {
-      listings,
-      totalCount,
-      activeCount,
+      listings, totalCount, activeCount,
       filteredCount: listings.length,
       search: search || "",
       selectedGrade: grade || "all",
@@ -452,23 +395,18 @@ app.get("/listing", isLoggedIn, requireRole("admin", "principal", "teacher"), as
   }
 });
 
-// New Student Page (Admin & Principal only)
 app.get("/listing/new", isLoggedIn, canCreateStudent, (req, res) => {
   res.render("listing/new", {
-    formData: {},
-    error: null,
+    formData: {}, error: null,
     pageTitle: "Add New Student - School ERP",
     activePage: "new_student"
   });
 });
 
-// Show Student Details (Admin, Principal, Teacher)
 app.get("/listing/:id", isLoggedIn, requireRole("admin", "principal", "teacher"), async (req, res) => {
   try {
     const { id } = req.params;
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(404).redirect("/listing");
-    }
+    if (!mongoose.Types.ObjectId.isValid(id)) return res.status(404).redirect("/listing");
 
     const foundListing = await Listing.findById(id);
     if (!foundListing) {
@@ -487,13 +425,10 @@ app.get("/listing/:id", isLoggedIn, requireRole("admin", "principal", "teacher")
   }
 });
 
-// Edit Student Page (Admin, Principal, Teacher)
 app.get("/listing/:id/edit", isLoggedIn, requireRole("admin", "principal", "teacher"), async (req, res) => {
   try {
     const { id } = req.params;
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(404).redirect("/listing");
-    }
+    if (!mongoose.Types.ObjectId.isValid(id)) return res.status(404).redirect("/listing");
 
     const foundListing = await Listing.findById(id);
     if (!foundListing) {
@@ -502,8 +437,7 @@ app.get("/listing/:id/edit", isLoggedIn, requireRole("admin", "principal", "teac
     }
 
     res.render("listing/edit", {
-      listing: foundListing,
-      error: null,
+      listing: foundListing, error: null,
       pageTitle: `Edit ${foundListing.name} - School ERP`,
       activePage: "students"
     });
@@ -513,7 +447,6 @@ app.get("/listing/:id/edit", isLoggedIn, requireRole("admin", "principal", "teac
   }
 });
 
-// Create Student (Admin & Principal only)
 app.post("/listing", isLoggedIn, canCreateStudent, upload.single("listing[image]"), async (req, res) => {
   try {
     const listingData = req.body.listing || {};
@@ -524,46 +457,36 @@ app.post("/listing", isLoggedIn, canCreateStudent, upload.single("listing[image]
     } else if (listingData.imageUrl && listingData.imageUrl.trim() !== "") {
       newListing.image = listingData.imageUrl.trim();
     } else {
-      const avatarSeed = encodeURIComponent(newListing.name || "student");
-      newListing.image = `https://api.dicebear.com/7.x/avataaars/svg?seed=${avatarSeed}`;
+      newListing.image = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(newListing.name || "student")}`;
     }
 
     if (!newListing.rollNumber || newListing.rollNumber.trim() === "") {
-      const randomNum = Math.floor(1000 + Math.random() * 9000);
-      newListing.rollNumber = `SCH-${new Date().getFullYear()}-${randomNum}`;
+      newListing.rollNumber = `SCH-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
     }
 
     await newListing.save();
-
-    req.flash("success", `Student ${newListing.name} successfully registered.`);
+    req.flash("success", `Student ${newListing.name} registered successfully.`);
 
     if (req.xhr || req.headers.accept?.includes("application/json")) {
-      return res.json({ success: true, message: "Student registered successfully", student: newListing });
+      return res.json({ success: true, student: newListing });
     }
-
     res.redirect("/listing");
   } catch (err) {
-    console.error("Create Listing Error:", err.message);
-
+    console.error("Create error:", err.message);
     let errorMessage = "Failed to create student profile.";
     if (err.name === "ValidationError") {
       errorMessage = Object.values(err.errors).map(e => e.message).join(", ");
     }
-
     if (req.xhr || req.headers.accept?.includes("application/json")) {
       return res.status(400).json({ success: false, error: errorMessage });
     }
-
     res.status(400).render("listing/new", {
-      error: errorMessage,
-      formData: req.body.listing || {},
-      pageTitle: "Add New Student - School ERP",
-      activePage: "new_student"
+      error: errorMessage, formData: req.body.listing || {},
+      pageTitle: "Add New Student - School ERP", activePage: "new_student"
     });
   }
 });
 
-// Update Student (Admin, Principal, Teacher)
 app.put("/listing/:id", isLoggedIn, requireRole("admin", "principal", "teacher"), upload.single("listing[image]"), async (req, res) => {
   try {
     const { id } = req.params;
@@ -576,9 +499,7 @@ app.put("/listing/:id", isLoggedIn, requireRole("admin", "principal", "teacher")
     }
 
     const updatedStudent = await Listing.findByIdAndUpdate(
-      id,
-      { $set: updateData },
-      { new: true, runValidators: true }
+      id, { $set: updateData }, { new: true, runValidators: true }
     );
 
     if (!updatedStudent) {
@@ -586,36 +507,28 @@ app.put("/listing/:id", isLoggedIn, requireRole("admin", "principal", "teacher")
       return res.status(404).redirect("/listing");
     }
 
-    req.flash("success", `Student record for ${updatedStudent.name} updated successfully.`);
-
+    req.flash("success", `${updatedStudent.name}'s record updated.`);
     if (req.xhr || req.headers.accept?.includes("application/json")) {
-      return res.json({ success: true, message: "Student updated successfully", student: updatedStudent });
+      return res.json({ success: true, student: updatedStudent });
     }
-
     res.redirect(`/listing/${id}`);
   } catch (err) {
-    console.error("Update Listing Error:", err.message);
-
+    console.error("Update error:", err.message);
     let errorMessage = "Failed to update student profile.";
     if (err.name === "ValidationError") {
       errorMessage = Object.values(err.errors).map(e => e.message).join(", ");
     }
-
     if (req.xhr || req.headers.accept?.includes("application/json")) {
       return res.status(400).json({ success: false, error: errorMessage });
     }
-
     const existingListing = await Listing.findById(req.params.id);
     res.status(400).render("listing/edit", {
       listing: { ...existingListing?.toObject(), ...req.body.listing },
-      error: errorMessage,
-      pageTitle: "Edit Student - School ERP",
-      activePage: "students"
+      error: errorMessage, pageTitle: "Edit Student - School ERP", activePage: "students"
     });
   }
 });
 
-// Delete Student (Admin & Principal only)
 app.delete("/listing/:id", isLoggedIn, canDeleteStudent, async (req, res) => {
   try {
     const { id } = req.params;
@@ -628,23 +541,18 @@ app.delete("/listing/:id", isLoggedIn, canDeleteStudent, async (req, res) => {
       return res.status(404).redirect("/listing");
     }
 
-    req.flash("success", `Student ${deletedStudent.name} deleted successfully.`);
-
+    req.flash("success", `${deletedStudent.name} deleted successfully.`);
     if (req.xhr || req.headers.accept?.includes("application/json")) {
-      return res.json({ success: true, message: "Student removed successfully", id });
+      return res.json({ success: true, id });
     }
-
     res.redirect("/listing");
   } catch (err) {
-    console.error("Delete Listing Error:", err);
+    console.error("Delete error:", err);
     req.flash("error", "Failed to delete student.");
     res.redirect("/listing");
   }
 });
 
-// ================= REST API ENDPOINTS =================
-
-// API: Dashboard stats (Requires login)
 app.get("/api/dashboard/stats", isLoggedIn, async (req, res) => {
   try {
     const stats = await getDashboardStats();
@@ -654,25 +562,10 @@ app.get("/api/dashboard/stats", isLoggedIn, async (req, res) => {
   }
 });
 
-// API: Export students as CSV (Admin, Principal, Teacher)
 app.get("/api/students/export/csv", isLoggedIn, requireRole("admin", "principal", "teacher"), async (req, res) => {
   try {
     const students = await Listing.find({}).sort({ grade: 1, name: 1 });
-
-    const headers = [
-      "Roll Number",
-      "Full Name",
-      "Grade",
-      "Section",
-      "Gender",
-      "Contact",
-      "Email",
-      "Parent Name",
-      "Attendance (%)",
-      "Fees Status",
-      "Status"
-    ];
-
+    const headers = ["Roll Number", "Full Name", "Grade", "Section", "Gender", "Contact", "Email", "Parent Name", "Attendance (%)", "Fees Status", "Status"];
     const rows = students.map(s => [
       `"${s.rollNumber || ''}"`,
       `"${s.name.replace(/"/g, '""')}"`,
@@ -686,9 +579,7 @@ app.get("/api/students/export/csv", isLoggedIn, requireRole("admin", "principal"
       `"${s.feesStatus || 'Paid'}"`,
       `"${s.status || 'Active'}"`
     ]);
-
     const csvContent = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
-
     res.setHeader("Content-Type", "text/csv");
     res.setHeader("Content-Disposition", `attachment; filename=Students_Export_${Date.now()}.csv`);
     res.send(csvContent);
@@ -698,7 +589,6 @@ app.get("/api/students/export/csv", isLoggedIn, requireRole("admin", "principal"
   }
 });
 
-// 404 Handler
 app.use((req, res) => {
   if (req.session?.user) {
     if (req.session.user.role === "student") return res.redirect("/portal");
@@ -707,14 +597,11 @@ app.use((req, res) => {
   res.redirect("/login");
 });
 
-// Start Server (Local development & fallback)
-if (process.env.NODE_ENV !== "test" && !process.env.VERCEL) {
+if (!process.env.VERCEL) {
   const PORT = process.env.PORT || 8080;
-  const HOST = "0.0.0.0";
-  app.listen(PORT, HOST, () => {
+  app.listen(PORT, "0.0.0.0", () => {
     console.log(`School ERP Server is listening on http://localhost:${PORT}`);
   });
 }
 
-// Export for Vercel serverless functions
 module.exports = app;
