@@ -1,0 +1,276 @@
+<% layout("/layouts/boilerplate") %>
+
+<!-- Dashboard Welcome Banner -->
+<div class="quick-actions-bar" style="margin-bottom: 24px;">
+  <div class="quick-action-text">
+    <div class="quick-action-icon">
+      <i class="fa-solid fa-shapes"></i>
+    </div>
+    <div>
+      <h2 class="quick-action-title">School Operations Overview</h2>
+      <p class="quick-action-sub">Real-time student academic metrics, attendance, and fee tracking</p>
+    </div>
+  </div>
+  <div class="quick-action-btns">
+    <a href="/api/students/export/csv" class="btn-erp btn-erp-secondary btn-erp-sm">
+      <i class="fa-solid fa-file-excel"></i> Export CSV
+    </a>
+    <a href="/listing/new" class="btn-erp btn-erp-primary btn-erp-sm">
+      <i class="fa-solid fa-user-plus"></i> Add New Student
+    </a>
+  </div>
+</div>
+
+<!-- 4 Key Metric KPI Cards -->
+<div class="kpi-grid">
+  <!-- Total Students -->
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <div class="kpi-icon-wrap kpi-icon-indigo">
+        <i class="fa-solid fa-users"></i>
+      </div>
+      <span class="kpi-pill kpi-pill-up">
+        <i class="fa-solid fa-arrow-trend-up"></i> <%= stats.activeStudents %> Active
+      </span>
+    </div>
+    <div class="kpi-value"><%= stats.totalStudents %></div>
+    <div class="kpi-label">Total Registered Students</div>
+    <div class="kpi-progress">
+      <div class="kpi-progress-bar" style="width: 100%; background: var(--primary);"></div>
+    </div>
+  </div>
+
+  <!-- Active Rate -->
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <div class="kpi-icon-wrap kpi-icon-sky">
+        <i class="fa-solid fa-user-check"></i>
+      </div>
+      <span class="kpi-pill kpi-pill-neutral">
+        <i class="fa-solid fa-clock"></i> <%= stats.inactiveStudents %> Inactive
+      </span>
+    </div>
+    <div class="kpi-value">
+      <%= stats.totalStudents > 0 ? Math.round((stats.activeStudents / stats.totalStudents) * 100) : 0 %>%
+    </div>
+    <div class="kpi-label">Active Enrollment Rate</div>
+    <div class="kpi-progress">
+      <div class="kpi-progress-bar" style="width: <%= stats.totalStudents > 0 ? (stats.activeStudents / stats.totalStudents) * 100 : 0 %>%; background: var(--secondary);"></div>
+    </div>
+  </div>
+
+  <!-- Average Attendance -->
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <div class="kpi-icon-wrap kpi-icon-emerald">
+        <i class="fa-solid fa-calendar-check"></i>
+      </div>
+      <span class="kpi-pill kpi-pill-up">
+        <i class="fa-solid fa-shield-halved"></i> Optimal
+      </span>
+    </div>
+    <div class="kpi-value"><%= stats.avgAttendance %>%</div>
+    <div class="kpi-label">Average School Attendance</div>
+    <div class="kpi-progress">
+      <div class="kpi-progress-bar" style="width: <%= stats.avgAttendance %>%; background: var(--success);"></div>
+    </div>
+  </div>
+
+  <!-- Fee Collection Rate -->
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <div class="kpi-icon-wrap kpi-icon-amber">
+        <i class="fa-solid fa-receipt"></i>
+      </div>
+      <span class="kpi-pill <%= stats.feesStats.overdue > 0 ? 'kpi-pill-up' : 'kpi-pill-neutral' %>" style="<%= stats.feesStats.overdue > 0 ? 'background: var(--danger-light); color: var(--danger);' : '' %>">
+        <%= stats.feesStats.overdue %> Overdue
+      </span>
+    </div>
+    <div class="kpi-value"><%= stats.feesStats.collectionRate %>%</div>
+    <div class="kpi-label">Fee Collection Cleared</div>
+    <div class="kpi-progress">
+      <div class="kpi-progress-bar" style="width: <%= stats.feesStats.collectionRate %>%; background: var(--warning);"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Visual Analytics Section (Charts) -->
+<div class="analytics-grid">
+  <!-- Grade Distribution Chart -->
+  <div class="erp-card">
+    <div class="erp-card-header">
+      <div>
+        <h3 class="erp-card-title">
+          <i class="fa-solid fa-chart-simple" style="color: var(--primary);"></i>
+          Grade-wise Student Distribution
+        </h3>
+        <p class="erp-card-subtitle">Number of enrolled students categorized by grade levels 1 to 12</p>
+      </div>
+      <a href="/listing" class="btn-erp btn-erp-secondary btn-erp-sm">
+        View All <i class="fa-solid fa-arrow-right"></i>
+      </a>
+    </div>
+    <div class="erp-card-body">
+      <div class="chart-container">
+        <canvas id="gradeDistributionChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fees Status Breakdown Donut -->
+  <div class="erp-card">
+    <div class="erp-card-header">
+      <div>
+        <h3 class="erp-card-title">
+          <i class="fa-solid fa-chart-pie" style="color: var(--secondary);"></i>
+          Fee Payment Status
+        </h3>
+        <p class="erp-card-subtitle">Payment breakdown of tuition fees</p>
+      </div>
+    </div>
+    <div class="erp-card-body">
+      <div class="chart-container" style="height: 180px;">
+        <canvas id="feesDistributionChart"></canvas>
+      </div>
+      
+      <div class="donut-legend">
+        <div class="donut-legend-item">
+          <span><span class="donut-legend-indicator" style="background: #10b981;"></span>Paid Full</span>
+          <strong><%= stats.feesStats.paid %> Students</strong>
+        </div>
+        <div class="donut-legend-item">
+          <span><span class="donut-legend-indicator" style="background: #f59e0b;"></span>Pending</span>
+          <strong><%= stats.feesStats.pending %> Students</strong>
+        </div>
+        <div class="donut-legend-item">
+          <span><span class="donut-legend-indicator" style="background: #ef4444;"></span>Overdue</span>
+          <strong><%= stats.feesStats.overdue %> Students</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Section: Recent Students Table & School Highlights -->
+<div class="analytics-grid" style="grid-template-columns: 2fr 1fr;">
+  <!-- Recent Students Table -->
+  <div class="erp-card">
+    <div class="erp-card-header">
+      <div>
+        <h3 class="erp-card-title">
+          <i class="fa-solid fa-clock-rotate-left" style="color: var(--primary);"></i>
+          Recently Registered Students
+        </h3>
+        <p class="erp-card-subtitle">Latest admissions and dynamic student records</p>
+      </div>
+      <a href="/listing" class="btn-erp btn-erp-primary btn-erp-sm">
+        <i class="fa-solid fa-list"></i> Full Directory
+      </a>
+    </div>
+    <div class="erp-card-body" style="padding: 0;">
+      <div class="table-responsive">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Grade</th>
+              <th>Contact</th>
+              <th>Attendance</th>
+              <th>Fee Status</th>
+              <th style="text-align: right;">Quick Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (stats.recentStudents && stats.recentStudents.length > 0) { %>
+              <% stats.recentStudents.forEach(student => { %>
+                <tr>
+                  <td>
+                    <div class="student-cell">
+                      <img src="<%= student.image %>" alt="<%= student.name %>" class="student-avatar" onerror="this.src='https://api.dicebear.com/7.x/avataaars/svg?seed=<%= student.name %>'">
+                      <div class="student-meta">
+                        <a href="/listing/<%= student._id %>" class="student-name-link"><%= student.name %></a>
+                        <span class="student-roll"><%= student.rollNumber || 'SCH-2026' %></span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="badge-grade">Grade <%= student.grade %>-<%= student.section || 'A' %></span>
+                  </td>
+                  <td style="font-family: monospace; font-size: 0.85rem;"><%= student.contact %></td>
+                  <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <div style="flex: 1; height: 6px; background: var(--border-color); border-radius: 4px; overflow: hidden; width: 60px;">
+                        <div style="width: <%= student.attendance || 90 %>%; height: 100%; background: <%= (student.attendance || 90) >= 85 ? 'var(--success)' : ((student.attendance || 90) >= 75 ? 'var(--warning)' : 'var(--danger)') %>;"></div>
+                      </div>
+                      <span style="font-weight: 600; font-size: 0.8rem;"><%= student.attendance || 90 %>%</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="badge-status badge-fee-<%= (student.feesStatus || 'Paid').toLowerCase() %>">
+                      <%= student.feesStatus || 'Paid' %>
+                    </span>
+                  </td>
+                  <td style="text-align: right;">
+                    <div class="row-actions" style="justify-content: flex-end;">
+                      <a href="/listing/<%= student._id %>" class="btn-icon-action" title="View Profile">
+                        <i class="fa-solid fa-eye"></i>
+                      </a>
+                      <a href="/listing/<%= student._id %>/edit" class="btn-icon-action" title="Edit Student">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                      </a>
+                      <button type="button" class="btn-icon-action delete-btn btn-trigger-delete" data-id="<%= student._id %>" data-name="<%= student.name %>" title="Delete Student">
+                        <i class="fa-solid fa-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              <% }) %>
+            <% } else { %>
+              <tr>
+                <td colspan="6" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                  <i class="fa-solid fa-folder-open" style="font-size: 2rem; margin-bottom: 8px; display: block; opacity: 0.5;"></i>
+                  No student records found. <a href="/listing/new">Add the first student now</a>.
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- School Highlights / Notice Widget -->
+  <div class="erp-card">
+    <div class="erp-card-header">
+      <h3 class="erp-card-title">
+        <i class="fa-solid fa-bullhorn" style="color: var(--accent);"></i>
+        ERP Highlights
+      </h3>
+    </div>
+    <div class="erp-card-body" style="display: flex; flex-direction: column; gap: 16px;">
+      <div style="padding: 14px; border-radius: var(--radius-md); background: var(--bg-app); border-left: 4px solid var(--primary);">
+        <h5 style="font-size: 0.92rem; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">Academic Year 2026-27</h5>
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">Online admission portal is active with automated roll number generation.</p>
+      </div>
+
+      <div style="padding: 14px; border-radius: var(--radius-md); background: var(--bg-app); border-left: 4px solid var(--success);">
+        <h5 style="font-size: 0.92rem; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">Fee Compliance</h5>
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;"><%= stats.feesStats.collectionRate %>% collection rate reached for current semester term.</p>
+      </div>
+
+      <div style="padding: 14px; border-radius: var(--radius-md); background: var(--bg-app); border-left: 4px solid var(--warning);">
+        <h5 style="font-size: 0.92rem; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">Attendance Threshold</h5>
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">Students with attendance below 75% flagged for academic review.</p>
+      </div>
+
+      <a href="/listing/new" class="btn-erp btn-erp-primary" style="width: 100%; margin-top: 8px;">
+        <i class="fa-solid fa-plus-circle"></i> Quick Student Registration
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Inject dynamic stats for Chart.js initialization -->
+<script>
+  window.dashboardStats = <%- JSON.stringify(stats) %>;
+</script>

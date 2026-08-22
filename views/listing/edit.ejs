@@ -1,24 +1,186 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Edit Student - STUDENT ERP</title>
-</head>
-<body>
-  <h2>Edit Student</h2>
+<% layout("/layouts/boilerplate") %>
 
-  <form method="POST" action="/listing/<%= listing._id %>?_method=PUT">
-    <input name="listing[name]" value="<%= listing.name %>" required />
-    <br><br>
+<!-- Header Bar -->
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;">
+  <div>
+    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px;">
+      Edit Student Record
+    </h1>
+    <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">
+      Updating profile & academic records for <strong><%= listing.name %></strong> (<%= listing.rollNumber || 'SCH-2026' %>)
+    </p>
+  </div>
+  <a href="/listing/<%= listing._id %>" class="btn-erp btn-erp-secondary">
+    <i class="fa-solid fa-arrow-left"></i> Cancel & View Profile
+  </a>
+</div>
 
-    <input name="listing[grade]" value="<%= listing.grade %>" required />
-    <br><br>
+<% if (typeof error !== 'undefined' && error) { %>
+  <div style="background: var(--danger-light); color: var(--danger); border: 1px solid var(--danger); border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 24px; display: flex; align-items: center; gap: 10px;">
+    <i class="fa-solid fa-triangle-exclamation" style="font-size: 1.2rem;"></i>
+    <div>
+      <strong style="display: block;">Update Error</strong>
+      <span style="font-size: 0.88rem;"><%= error %></span>
+    </div>
+  </div>
+<% } %>
 
-    <input name="listing[contact]" value="<%= listing.contact %>" required />
-    <br><br>
+<form action="/listing/<%= listing._id %>?_method=PUT" method="POST" enctype="multipart/form-data">
+  <div style="display: flex; flex-direction: column; gap: 24px;">
 
-    <button type="submit">Update</button>
-  </form>
-</body>
-</html>
+    <!-- 1. Personal Details Card -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <h3 class="erp-card-title">
+          <i class="fa-solid fa-user-pen" style="color: var(--primary);"></i>
+          1. Personal Information
+        </h3>
+      </div>
+      <div class="erp-card-body">
+        <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 24px; align-items: start;">
+          
+          <!-- Image Upload & Current Preview -->
+          <div>
+            <label class="form-label">Current / New Photo</label>
+            <div id="imageUploadBox" class="image-upload-box" onclick="document.getElementById('imageFileInput').click()">
+              <img id="imagePreview" src="<%= listing.image %>" alt="<%= listing.name %>" class="image-preview-thumb" onerror="this.src='https://api.dicebear.com/7.x/avataaars/svg?seed=<%= listing.name %>'">
+              <div class="upload-placeholder">
+                <div style="font-size: 0.82rem; font-weight: 600; color: var(--primary);"><i class="fa-solid fa-camera"></i> Change Photo</div>
+                <div style="font-size: 0.72rem; color: var(--text-muted);">Click to browse files</div>
+              </div>
+              <input type="file" id="imageFileInput" name="listing[image]" accept="image/*" style="display: none;">
+            </div>
+            <div style="margin-top: 10px;">
+              <input type="url" name="listing[imageUrl]" class="form-control-erp" placeholder="Or edit image URL..." value="<%= listing.image %>" style="font-size: 0.8rem;">
+            </div>
+          </div>
+
+          <!-- Name, Gender, DOB -->
+          <div>
+            <div class="form-group">
+              <label class="form-label" for="studentName">Full Legal Name <span class="required">*</span></label>
+              <input type="text" id="studentName" name="listing[name]" class="form-control-erp" value="<%= listing.name %>" required>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="studentGender">Gender</label>
+                <select id="studentGender" name="listing[gender]" class="form-control-erp">
+                  <option value="Male" <%= listing.gender === 'Male' ? 'selected' : '' %>>Male</option>
+                  <option value="Female" <%= listing.gender === 'Female' ? 'selected' : '' %>>Female</option>
+                  <option value="Other" <%= listing.gender === 'Other' ? 'selected' : '' %>>Other</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="studentDob">Date of Birth</label>
+                <input type="date" id="studentDob" name="listing[dob]" class="form-control-erp" value="<%= listing.dob ? new Date(listing.dob).toISOString().split('T')[0] : '' %>">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Academic & Class Assignment Card -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <h3 class="erp-card-title">
+          <i class="fa-solid fa-graduation-cap" style="color: var(--secondary);"></i>
+          2. Academic & Enrollment Details
+        </h3>
+      </div>
+      <div class="erp-card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="studentGrade">Grade Level <span class="required">*</span></label>
+            <select id="studentGrade" name="listing[grade]" class="form-control-erp" required>
+              <% for (let g = 1; g <= 12; g++) { %>
+                <option value="<%= g %>" <%= listing.grade == g ? 'selected' : '' %>>Grade <%= g %></option>
+              <% } %>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="studentSection">Section</label>
+            <select id="studentSection" name="listing[section]" class="form-control-erp">
+              <option value="A" <%= listing.section === 'A' ? 'selected' : '' %>>Section A</option>
+              <option value="B" <%= listing.section === 'B' ? 'selected' : '' %>>Section B</option>
+              <option value="C" <%= listing.section === 'C' ? 'selected' : '' %>>Section C</option>
+              <option value="D" <%= listing.section === 'D' ? 'selected' : '' %>>Section D</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="studentRoll">Roll Number</label>
+            <input type="text" id="studentRoll" name="listing[rollNumber]" class="form-control-erp" value="<%= listing.rollNumber || '' %>">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="studentStatus">Enrollment Status</label>
+            <select id="studentStatus" name="listing[status]" class="form-control-erp">
+              <option value="Active" <%= listing.status === 'Active' ? 'selected' : '' %>>Active</option>
+              <option value="Inactive" <%= listing.status === 'Inactive' ? 'selected' : '' %>>Inactive</option>
+              <option value="Graduated" <%= listing.status === 'Graduated' ? 'selected' : '' %>>Graduated</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="studentAttendance">Attendance (%)</label>
+            <input type="number" id="studentAttendance" name="listing[attendance]" min="0" max="100" class="form-control-erp" value="<%= listing.attendance || 90 %>">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="studentFees">Fee Payment Status</label>
+            <select id="studentFees" name="listing[feesStatus]" class="form-control-erp">
+              <option value="Paid" <%= listing.feesStatus === 'Paid' ? 'selected' : '' %>>Paid Full</option>
+              <option value="Pending" <%= listing.feesStatus === 'Pending' ? 'selected' : '' %>>Pending</option>
+              <option value="Overdue" <%= listing.feesStatus === 'Overdue' ? 'selected' : '' %>>Overdue</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Guardian & Contact Info Card -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <h3 class="erp-card-title">
+          <i class="fa-solid fa-address-book" style="color: var(--accent);"></i>
+          3. Guardian & Contact Information
+        </h3>
+      </div>
+      <div class="erp-card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="parentName">Parent / Guardian Name</label>
+            <input type="text" id="parentName" name="listing[parentName]" class="form-control-erp" value="<%= listing.parentName || '' %>">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="studentContact">10-Digit Contact Phone <span class="required">*</span></label>
+            <input type="tel" id="studentContact" name="listing[contact]" pattern="[0-9]{10}" maxlength="10" class="form-control-erp" value="<%= listing.contact %>" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="studentEmail">Email Address</label>
+            <input type="email" id="studentEmail" name="listing[email]" class="form-control-erp" value="<%= listing.email || '' %>">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="studentAddress">Residential Address</label>
+            <input type="text" id="studentAddress" name="listing[address]" class="form-control-erp" value="<%= listing.address || '' %>">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submit Button Bar -->
+    <div style="display: flex; align-items: center; justify-content: flex-end; gap: 14px;">
+      <a href="/listing/<%= listing._id %>" class="btn-erp btn-erp-secondary btn-erp-lg">Cancel</a>
+      <button type="submit" class="btn-erp btn-erp-primary btn-erp-lg">
+        <i class="fa-solid fa-save"></i> Save Changes
+      </button>
+    </div>
+  </div>
+</form>

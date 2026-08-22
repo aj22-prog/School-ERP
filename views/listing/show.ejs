@@ -1,17 +1,193 @@
 <% layout("/layouts/boilerplate") %>
-<body>
-    <h1>Students Details: </h1>
-    <ul>
-        <li><%=listing.name%></li>
-        <li><%=listing.grade%></li>
-        <li><%=listing.contact%></li>
-    </ul>
-    <a href="/listing/<%=listing._id%>/edit">Edit this student list</a>
 
-    <br><br>
+<!-- Action Toolbar -->
+<div class="action-toolbar" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 24px;">
+  <a href="/listing" class="btn-erp btn-erp-secondary">
+    <i class="fa-solid fa-arrow-left"></i> Back to Student Directory
+  </a>
 
-    <form method="POST" action="/listing/<%=listing._id%> ?_method=DELETE">
-        <button>Delete this student from list</button>
-    </form>
-    
-</body>
+  <div style="display: flex; align-items: center; gap: 10px;">
+    <button onclick="window.print()" class="btn-erp btn-erp-secondary" title="Print Student ID Card">
+      <i class="fa-solid fa-print"></i> Print ID Card
+    </button>
+    <a href="/listing/<%= listing._id %>/edit" class="btn-erp btn-erp-primary">
+      <i class="fa-solid fa-pen-to-square"></i> Edit Profile
+    </a>
+    <button type="button" class="btn-erp btn-erp-danger btn-trigger-delete" data-id="<%= listing._id %>" data-name="<%= listing.name %>">
+      <i class="fa-solid fa-trash"></i> Delete Student
+    </button>
+  </div>
+</div>
+
+<div class="profile-layout">
+  <!-- Left Column: Digital Student ID Card (Printable) -->
+  <div>
+    <div class="digital-id-card">
+      <i class="fa-solid fa-graduation-cap id-card-watermark"></i>
+
+      <div class="id-card-header">
+        <div class="id-school-info">
+          <h4>EDUSPHERE ACADEMY</h4>
+          <p>OFFICIAL STUDENT IDENTITY CARD</p>
+        </div>
+        <div style="font-size: 1.5rem; opacity: 0.8;">
+          <i class="fa-solid fa-award"></i>
+        </div>
+      </div>
+
+      <div class="id-card-center">
+        <img src="<%= listing.image %>" alt="<%= listing.name %>" class="id-photo" onerror="this.src='https://api.dicebear.com/7.x/avataaars/svg?seed=<%= listing.name %>'">
+        <h3 class="id-student-name"><%= listing.name %></h3>
+        <span class="id-student-roll"><%= listing.rollNumber || 'SCH-2026-000' %></span>
+      </div>
+
+      <div class="id-meta-grid">
+        <div class="id-meta-item">
+          <span class="id-meta-label">Grade / Class</span>
+          <span class="id-meta-val">Grade <%= listing.grade %> - <%= listing.section || 'A' %></span>
+        </div>
+        <div class="id-meta-item">
+          <span class="id-meta-label">Gender</span>
+          <span class="id-meta-val"><%= listing.gender || 'Male' %></span>
+        </div>
+        <div class="id-meta-item">
+          <span class="id-meta-label">Emergency Phone</span>
+          <span class="id-meta-val" style="font-family: monospace; font-size: 0.8rem;"><%= listing.contact %></span>
+        </div>
+        <div class="id-meta-item">
+          <span class="id-meta-label">Academic Status</span>
+          <span class="id-meta-val" style="color: <%= listing.status === 'Active' ? '#4ade80' : '#cbd5e1' %>;"><%= listing.status || 'Active' %></span>
+        </div>
+      </div>
+
+      <!-- Realistic Barcode representation -->
+      <div class="id-barcode">
+        <div class="barcode-line" style="width: 3px;"></div>
+        <div class="barcode-line" style="width: 6px;"></div>
+        <div class="barcode-line" style="width: 2px;"></div>
+        <div class="barcode-line" style="width: 4px;"></div>
+        <div class="barcode-line" style="width: 1px;"></div>
+        <div class="barcode-line" style="width: 5px;"></div>
+        <div class="barcode-line" style="width: 3px;"></div>
+        <div class="barcode-line" style="width: 8px;"></div>
+        <div class="barcode-line" style="width: 2px;"></div>
+        <div class="barcode-line" style="width: 4px;"></div>
+        <div class="barcode-line" style="width: 6px;"></div>
+        <div class="barcode-line" style="width: 2px;"></div>
+        <div class="barcode-line" style="width: 5px;"></div>
+        <div class="barcode-line" style="width: 3px;"></div>
+        <div class="barcode-line" style="width: 7px;"></div>
+        <div class="barcode-line" style="width: 2px;"></div>
+      </div>
+      <div style="text-align: center; font-size: 0.65rem; color: #94a3b8; margin-top: 4px; font-family: monospace;">
+        *<%= listing.rollNumber || 'SCH-2026-000' %>*
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Detailed ERP Records -->
+  <div style="display: flex; flex-direction: column; gap: 20px;">
+    <!-- 1. Academic & Enrollment Details -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <h3 class="erp-card-title">
+          <i class="fa-solid fa-book-open" style="color: var(--primary);"></i>
+          Academic & Enrollment Dossier
+        </h3>
+        <span class="badge-status badge-status-<%= (listing.status || 'Active').toLowerCase() %>">
+          <%= listing.status || 'Active' %>
+        </span>
+      </div>
+      <div class="erp-card-body">
+        <div class="form-grid">
+          <div>
+            <span class="form-label" style="color: var(--text-muted);">Official Full Name</span>
+            <p style="font-size: 1.1rem; font-weight: 700; color: var(--text-main);"><%= listing.name %></p>
+          </div>
+          <div>
+            <span class="form-label" style="color: var(--text-muted);">Unique Roll Number</span>
+            <p style="font-size: 1.05rem; font-weight: 700; font-family: monospace; color: var(--primary);"><%= listing.rollNumber || 'SCH-2026' %></p>
+          </div>
+          <div>
+            <span class="form-label" style="color: var(--text-muted);">Assigned Grade & Section</span>
+            <p style="font-size: 1rem; font-weight: 600;">Grade <%= listing.grade %> (Section <%= listing.section || 'A' %>)</p>
+          </div>
+          <div>
+            <span class="form-label" style="color: var(--text-muted);">Date of Birth</span>
+            <p style="font-size: 0.95rem; font-weight: 500;">
+              <%= listing.dob ? new Date(listing.dob).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : 'Not specified' %>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Attendance & Fee Status Card -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <h3 class="erp-card-title">
+          <i class="fa-solid fa-chart-pie" style="color: var(--secondary);"></i>
+          Attendance & Fee Compliance
+        </h3>
+      </div>
+      <div class="erp-card-body">
+        <div class="form-grid">
+          <div>
+            <span class="form-label" style="color: var(--text-muted);">Attendance Metric</span>
+            <div style="display: flex; align-items: center; gap: 14px; margin-top: 6px;">
+              <div style="flex: 1; height: 10px; background: var(--border-color); border-radius: 6px; overflow: hidden;">
+                <div style="width: <%= listing.attendance || 90 %>%; height: 100%; background: <%= (listing.attendance || 90) >= 85 ? 'var(--success)' : 'var(--warning)' %>;"></div>
+              </div>
+              <span style="font-size: 1.1rem; font-weight: 800; color: var(--text-main);"><%= listing.attendance || 90 %>%</span>
+            </div>
+          </div>
+          <div>
+            <span class="form-label" style="color: var(--text-muted);">Fee Payment Status</span>
+            <div style="margin-top: 6px;">
+              <span class="badge-status badge-fee-<%= (listing.feesStatus || 'Paid').toLowerCase() %>" style="font-size: 0.9rem; padding: 6px 14px;">
+                <i class="fa-solid <%= listing.feesStatus === 'Paid' ? 'fa-circle-check' : (listing.feesStatus === 'Pending' ? 'fa-clock' : 'fa-circle-exclamation') %>"></i>
+                <%= listing.feesStatus || 'Paid' %>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Guardian & Contact Info Card -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <h3 class="erp-card-title">
+          <i class="fa-solid fa-address-book" style="color: var(--accent);"></i>
+          Guardian & Contact Information
+        </h3>
+      </div>
+      <div class="erp-card-body">
+        <div class="form-grid">
+          <div>
+            <span class="form-label" style="color: var(--text-muted);">Parent / Guardian Name</span>
+            <p style="font-size: 1rem; font-weight: 600;"><%= listing.parentName || 'Not recorded' %></p>
+          </div>
+          <div>
+            <span class="form-label" style="color: var(--text-muted);">Emergency Contact Phone</span>
+            <p style="font-size: 1rem; font-weight: 600; font-family: monospace;">
+              <i class="fa-solid fa-phone" style="color: var(--success); margin-right: 6px;"></i> <%= listing.contact %>
+            </p>
+          </div>
+          <div>
+            <span class="form-label" style="color: var(--text-muted);">Email Address</span>
+            <p style="font-size: 0.95rem; font-weight: 500;">
+              <i class="fa-solid fa-envelope" style="color: var(--secondary); margin-right: 6px;"></i> <%= listing.email || 'None on file' %>
+            </p>
+          </div>
+          <div>
+            <span class="form-label" style="color: var(--text-muted);">Residential Address</span>
+            <p style="font-size: 0.95rem; font-weight: 500;">
+              <i class="fa-solid fa-location-dot" style="color: var(--danger); margin-right: 6px;"></i> <%= listing.address || 'Address not registered' %>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

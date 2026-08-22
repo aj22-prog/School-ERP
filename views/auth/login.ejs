@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - School ERP Authentication</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/auth.css">
+</head>
+<body>
+  <div class="auth-page-wrapper">
+    <div class="auth-card-container">
+      
+      <!-- Card Header -->
+      <div class="auth-header">
+        <div class="auth-brand-badge">
+          <i class="fa-solid fa-graduation-cap"></i>
+          <span>EDUSPHERE ERP</span>
+        </div>
+        <h2 class="auth-title">Welcome Back</h2>
+        <p class="auth-subtitle">Sign in with your institutional credentials</p>
+      </div>
+
+      <!-- Card Body -->
+      <div class="auth-body">
+        
+        <!-- Alerts -->
+        <% if (typeof errorMsg !== 'undefined' && errorMsg.length > 0) { %>
+          <div style="background: var(--danger-light); color: var(--danger); border: 1px solid var(--danger); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 20px; font-size: 0.88rem; display: flex; align-items: center; gap: 10px;">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <span><%= errorMsg[0] %></span>
+          </div>
+        <% } %>
+
+        <% if (typeof successMsg !== 'undefined' && successMsg.length > 0) { %>
+          <div style="background: var(--success-light); color: var(--success); border: 1px solid var(--success); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 20px; font-size: 0.88rem; display: flex; align-items: center; gap: 10px;">
+            <i class="fa-solid fa-circle-check"></i>
+            <span><%= successMsg[0] %></span>
+          </div>
+        <% } %>
+
+        <!-- Login Form -->
+        <form action="/login" method="POST" autocomplete="off">
+          <div class="auth-form-group">
+            <label class="auth-label" for="loginEmail">Email Address</label>
+            <div class="auth-input-wrap">
+              <i class="fa-regular fa-envelope auth-input-icon"></i>
+              <input type="email" id="loginEmail" name="email" class="auth-input" placeholder="user@school.edu" autocomplete="off" required autofocus>
+            </div>
+          </div>
+
+          <div class="auth-form-group">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+              <label class="auth-label" for="loginPassword" style="margin-bottom: 0;">Password</label>
+            </div>
+            <div class="auth-input-wrap">
+              <i class="fa-solid fa-lock auth-input-icon"></i>
+              <input type="password" id="loginPassword" name="password" class="auth-input" placeholder="••••••••" autocomplete="new-password" required>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-erp btn-erp-primary btn-erp-lg" style="width: 100%; margin-top: 12px;">
+            <i class="fa-solid fa-right-to-bracket"></i> Sign In to Portal
+          </button>
+        </form>
+
+        <div class="auth-footer-links">
+          <span>Need an institutional account? </span>
+          <a href="/register">Register New User</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

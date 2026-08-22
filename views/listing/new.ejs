@@ -1,27 +1,188 @@
 <% layout("/layouts/boilerplate") %>
 
-<div class="container mt-5">
-  <h1>Add New Student</h1>
-
-  <% if (typeof error !== 'undefined') { %>
-    <div class="alert alert-danger">
-      <%= error %>
-    </div>
-  <% } %>
-
-  <form action="/listing" method="POST">
-    <div class="mb-3">
-      <label for="name" class="form-label">Student Name</label>
-      <input type="text" class="form-control" id="name" name="listing[name]" value="<%= formData?.name || '' %>" required>
-    </div>
-    <div class="mb-3">
-      <label for="grade" class="form-label">Grade</label>
-      <input type="number" class="form-control" id="grade" name="listing[grade]" min="1" max="12" value="<%= formData?.grade || '' %>" required>
-    </div>
-    <div class="mb-3">
-      <label for="contact" class="form-label">Contact</label>
-      <input type="text" class="form-control" id="contact" name="listing[contact]" pattern="\d{10}" title="Enter a 10-digit contact number" value="<%= formData?.contact || '' %>" required>
-    </div>
-    <button type="submit" class="btn btn-primary">Create</button>
-  </form>
+<!-- Header Bar -->
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;">
+  <div>
+    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px;">
+      Register New Student
+    </h1>
+    <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">
+      Enter student academic, personal, and guardian details for official enrollment
+    </p>
+  </div>
+  <a href="/listing" class="btn-erp btn-erp-secondary">
+    <i class="fa-solid fa-arrow-left"></i> Back to Directory
+  </a>
 </div>
+
+<% if (typeof error !== 'undefined' && error) { %>
+  <div style="background: var(--danger-light); color: var(--danger); border: 1px solid var(--danger); border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 24px; display: flex; align-items: center; gap: 10px;">
+    <i class="fa-solid fa-triangle-exclamation" style="font-size: 1.2rem;"></i>
+    <div>
+      <strong style="display: block;">Registration Error</strong>
+      <span style="font-size: 0.88rem;"><%= error %></span>
+    </div>
+  </div>
+<% } %>
+
+<form action="/listing" method="POST" enctype="multipart/form-data">
+  <div style="display: flex; flex-direction: column; gap: 24px;">
+
+    <!-- 1. Personal Details Card -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <h3 class="erp-card-title">
+          <i class="fa-solid fa-user" style="color: var(--primary);"></i>
+          1. Student Personal Details
+        </h3>
+      </div>
+      <div class="erp-card-body">
+        <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 24px; align-items: start;">
+          
+          <!-- Image Upload with Live Preview -->
+          <div>
+            <label class="form-label">Profile Photo</label>
+            <div id="imageUploadBox" class="image-upload-box" onclick="document.getElementById('imageFileInput').click()">
+              <img id="imagePreview" src="https://api.dicebear.com/7.x/avataaars/svg?seed=student" alt="Preview" class="image-preview-thumb">
+              <div class="upload-placeholder">
+                <i class="fa-solid fa-cloud-arrow-up" style="font-size: 1.5rem; color: var(--primary); margin-bottom: 4px;"></i>
+                <div style="font-size: 0.82rem; font-weight: 600; color: var(--text-main);">Upload Picture</div>
+                <div style="font-size: 0.72rem; color: var(--text-muted);">JPEG, PNG or WebP up to 5MB</div>
+              </div>
+              <input type="file" id="imageFileInput" name="listing[image]" accept="image/*" style="display: none;">
+            </div>
+            <div style="margin-top: 10px;">
+              <input type="url" name="listing[imageUrl]" class="form-control-erp" placeholder="Or paste image URL here..." style="font-size: 0.8rem;">
+            </div>
+          </div>
+
+          <!-- Name, Gender, DOB -->
+          <div>
+            <div class="form-group">
+              <label class="form-label" for="studentName">Full Name <span class="required">*</span></label>
+              <input type="text" id="studentName" name="listing[name]" class="form-control-erp" placeholder="e.g. Aarav Sharma" value="<%= formData?.name || '' %>" required>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="studentGender">Gender</label>
+                <select id="studentGender" name="listing[gender]" class="form-control-erp">
+                  <option value="Male" <%= formData?.gender === 'Male' ? 'selected' : '' %>>Male</option>
+                  <option value="Female" <%= formData?.gender === 'Female' ? 'selected' : '' %>>Female</option>
+                  <option value="Other" <%= formData?.gender === 'Other' ? 'selected' : '' %>>Other</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="studentDob">Date of Birth</label>
+                <input type="date" id="studentDob" name="listing[dob]" class="form-control-erp" value="<%= formData?.dob || '' %>">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Academic & Class Assignment Card -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <h3 class="erp-card-title">
+          <i class="fa-solid fa-graduation-cap" style="color: var(--secondary);"></i>
+          2. Academic & Class Enrollment
+        </h3>
+      </div>
+      <div class="erp-card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="studentGrade">Grade / Standard <span class="required">*</span></label>
+            <select id="studentGrade" name="listing[grade]" class="form-control-erp" required>
+              <option value="">Select Grade</option>
+              <% for (let g = 1; g <= 12; g++) { %>
+                <option value="<%= g %>" <%= formData?.grade == g ? 'selected' : '' %>>Grade <%= g %></option>
+              <% } %>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="studentSection">Section</label>
+            <select id="studentSection" name="listing[section]" class="form-control-erp">
+              <option value="A" <%= formData?.section === 'A' ? 'selected' : '' %>>Section A</option>
+              <option value="B" <%= formData?.section === 'B' ? 'selected' : '' %>>Section B</option>
+              <option value="C" <%= formData?.section === 'C' ? 'selected' : '' %>>Section C</option>
+              <option value="D" <%= formData?.section === 'D' ? 'selected' : '' %>>Section D</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="studentRoll">Roll Number (Optional - Auto-generated if empty)</label>
+            <input type="text" id="studentRoll" name="listing[rollNumber]" class="form-control-erp" placeholder="e.g. SCH-2026-101" value="<%= formData?.rollNumber || '' %>">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="studentStatus">Enrollment Status</label>
+            <select id="studentStatus" name="listing[status]" class="form-control-erp">
+              <option value="Active" <%= formData?.status === 'Active' ? 'selected' : '' %>>Active</option>
+              <option value="Inactive" <%= formData?.status === 'Inactive' ? 'selected' : '' %>>Inactive</option>
+              <option value="Graduated" <%= formData?.status === 'Graduated' ? 'selected' : '' %>>Graduated</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="studentAttendance">Initial Attendance (%)</label>
+            <input type="number" id="studentAttendance" name="listing[attendance]" min="0" max="100" class="form-control-erp" value="<%= formData?.attendance || 95 %>">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="studentFees">Tuition Fee Status</label>
+            <select id="studentFees" name="listing[feesStatus]" class="form-control-erp">
+              <option value="Paid" <%= formData?.feesStatus === 'Paid' ? 'selected' : '' %>>Paid Full</option>
+              <option value="Pending" <%= formData?.feesStatus === 'Pending' ? 'selected' : '' %>>Pending</option>
+              <option value="Overdue" <%= formData?.feesStatus === 'Overdue' ? 'selected' : '' %>>Overdue</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Guardian & Contact Info Card -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <h3 class="erp-card-title">
+          <i class="fa-solid fa-phone" style="color: var(--accent);"></i>
+          3. Guardian & Contact Information
+        </h3>
+      </div>
+      <div class="erp-card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="parentName">Parent / Guardian Name</label>
+            <input type="text" id="parentName" name="listing[parentName]" class="form-control-erp" placeholder="e.g. Rajesh Sharma" value="<%= formData?.parentName || '' %>">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="studentContact">10-Digit Emergency Contact <span class="required">*</span></label>
+            <input type="tel" id="studentContact" name="listing[contact]" pattern="[0-9]{10}" maxlength="10" class="form-control-erp" placeholder="e.g. 9876543210" value="<%= formData?.contact || '' %>" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="studentEmail">Email Address</label>
+            <input type="email" id="studentEmail" name="listing[email]" class="form-control-erp" placeholder="e.g. student@school.edu" value="<%= formData?.email || '' %>">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="studentAddress">Residential Address</label>
+            <input type="text" id="studentAddress" name="listing[address]" class="form-control-erp" placeholder="e.g. 24 Park Avenue, Green View" value="<%= formData?.address || '' %>">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submit Button Bar -->
+    <div style="display: flex; align-items: center; justify-content: flex-end; gap: 14px;">
+      <a href="/listing" class="btn-erp btn-erp-secondary btn-erp-lg">Cancel</a>
+      <button type="submit" class="btn-erp btn-erp-primary btn-erp-lg">
+        <i class="fa-solid fa-check"></i> Complete Student Registration
+      </button>
+    </div>
+  </div>
+</form>

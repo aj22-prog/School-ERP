@@ -1,21 +1,229 @@
 <% layout("/layouts/boilerplate") %>
 
-<h1 class="my-4">All Listings</h1>
+<!-- Header Directory Bar -->
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px;">
+  <div>
+    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em; margin-bottom: 4px;">
+      Student Directory
+    </h1>
+    <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">
+      Browse, search, manage and perform CRUD operations on all student records
+    </p>
+  </div>
 
+  <div style="display: flex; align-items: center; gap: 12px;">
+    <a href="/api/students/export/csv" class="btn-erp btn-erp-secondary">
+      <i class="fa-solid fa-file-csv"></i> Export CSV
+    </a>
+    <a href="/listing/new" class="btn-erp btn-erp-primary">
+      <i class="fa-solid fa-user-plus"></i> Add New Student
+    </a>
+  </div>
+</div>
 
+<!-- Interactive Live Filter & Search Toolbar -->
+<div class="filter-toolbar">
+  <div class="filter-left-group">
+    <!-- Live Instant Search -->
+    <div class="search-input-wrap">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" id="liveSearchInput" placeholder="Filter by name, roll #, contact..." value="<%= search %>">
+    </div>
 
-<div class="row row-cols-1 row-cols-md-3 g-4">
-  <% listings.forEach(listing => { %>
-    
-    <div class="col">
-      <div class="card h-100">
-        <div class="card-body">
-          <h5 class="card-title"><%= listing.name %></h5>
-          <h6 class="card-subtitle mb-2 text-muted">Grade: <%= listing.grade %></h6>
-          <p class="card-text">Contact: <%= listing.contact %></p>
-          <a href="/listing/<%= listing._id %>" class="card-link">View Details</a>
+    <!-- Grade Filter -->
+    <select id="gradeFilterSelect" class="select-filter">
+      <option value="all" <%= selectedGrade === 'all' ? 'selected' : '' %>>All Grades (1 - 12)</option>
+      <% for (let g = 1; g <= 12; g++) { %>
+        <option value="<%= g %>" <%= selectedGrade == g ? 'selected' : '' %>>Grade <%= g %></option>
+      <% } %>
+    </select>
+
+    <!-- Status Filter -->
+    <select id="statusFilterSelect" class="select-filter">
+      <option value="all" <%= selectedStatus === 'all' ? 'selected' : '' %>>All Statuses</option>
+      <option value="Active" <%= selectedStatus === 'Active' ? 'selected' : '' %>>Active</option>
+      <option value="Inactive" <%= selectedStatus === 'Inactive' ? 'selected' : '' %>>Inactive</option>
+      <option value="Graduated" <%= selectedStatus === 'Graduated' ? 'selected' : '' %>>Graduated</option>
+    </select>
+
+    <!-- Fee Filter -->
+    <select id="feeFilterSelect" class="select-filter">
+      <option value="all" <%= selectedFeesStatus === 'all' ? 'selected' : '' %>>All Fee Statuses</option>
+      <option value="Paid" <%= selectedFeesStatus === 'Paid' ? 'selected' : '' %>>Paid</option>
+      <option value="Pending" <%= selectedFeesStatus === 'Pending' ? 'selected' : '' %>>Pending</option>
+      <option value="Overdue" <%= selectedFeesStatus === 'Overdue' ? 'selected' : '' %>>Overdue</option>
+    </select>
+  </div>
+
+  <div class="filter-right-group">
+    <!-- Counter Badge -->
+    <div style="font-size: 0.84rem; font-weight: 600; color: var(--text-muted);">
+      Showing <span id="filterResultCount" style="color: var(--primary); font-weight: 800;"><%= listings.length %></span> of <%= totalCount %> Students
+    </div>
+
+    <!-- View Mode Switcher -->
+    <div class="view-toggle-btns">
+      <button id="viewTableBtn" class="view-btn active" title="Table View">
+        <i class="fa-solid fa-table-list"></i>
+      </button>
+      <button id="viewGridBtn" class="view-btn" title="Card Grid View">
+        <i class="fa-solid fa-grip"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 1. DATA TABLE VIEW CONTAINER -->
+<div id="tableViewContainer" class="erp-card" style="margin-bottom: 24px; padding: 0;">
+  <div class="table-responsive">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th>Student Information</th>
+          <th>Grade & Sec</th>
+          <th>Contact & Email</th>
+          <th>Attendance</th>
+          <th>Fee Status</th>
+          <th>Status</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="studentTableBody">
+        <% if (listings.length > 0) { %>
+          <% listings.forEach(student => { %>
+            <tr class="student-table-row" 
+                data-name="<%= student.name %>" 
+                data-roll="<%= student.rollNumber || '' %>" 
+                data-contact="<%= student.contact %>" 
+                data-grade="<%= student.grade %>" 
+                data-status="<%= student.status || 'Active' %>" 
+                data-fee="<%= student.feesStatus || 'Paid' %>">
+              <td>
+                <div class="student-cell">
+                  <img src="<%= student.image %>" alt="<%= student.name %>" class="student-avatar" onerror="this.src='https://api.dicebear.com/7.x/avataaars/svg?seed=<%= student.name %>'">
+                  <div class="student-meta">
+                    <a href="/listing/<%= student._id %>" class="student-name-link"><%= student.name %></a>
+                    <span class="student-roll"><%= student.rollNumber || 'SCH-2026' %> &bull; <%= student.gender || 'Student' %></span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="badge-grade">Grade <%= student.grade %>-<%= student.section || 'A' %></span>
+              </td>
+              <td>
+                <div style="display: flex; flex-direction: column;">
+                  <span style="font-family: monospace; font-size: 0.86rem; font-weight: 600;"><%= student.contact %></span>
+                  <span style="font-size: 0.76rem; color: var(--text-muted);"><%= student.email || 'No email provided' %></span>
+                </div>
+              </td>
+              <td>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <div style="flex: 1; height: 6px; background: var(--border-color); border-radius: 4px; overflow: hidden; width: 60px;">
+                    <div style="width: <%= student.attendance || 90 %>%; height: 100%; background: <%= (student.attendance || 90) >= 85 ? 'var(--success)' : ((student.attendance || 90) >= 75 ? 'var(--warning)' : 'var(--danger)') %>;"></div>
+                  </div>
+                  <span style="font-weight: 700; font-size: 0.8rem;"><%= student.attendance || 90 %>%</span>
+                </div>
+              </td>
+              <td>
+                <span class="badge-status badge-fee-<%= (student.feesStatus || 'Paid').toLowerCase() %>">
+                  <%= student.feesStatus || 'Paid' %>
+                </span>
+              </td>
+              <td>
+                <span class="badge-status badge-status-<%= (student.status || 'Active').toLowerCase() %>">
+                  <%= student.status || 'Active' %>
+                </span>
+              </td>
+              <td style="text-align: right;">
+                <div class="row-actions" style="justify-content: flex-end;">
+                  <a href="/listing/<%= student._id %>" class="btn-icon-action" title="View Profile & Digital ID">
+                    <i class="fa-solid fa-eye"></i>
+                  </a>
+                  <a href="/listing/<%= student._id %>/edit" class="btn-icon-action" title="Edit Student">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                  </a>
+                  <button type="button" class="btn-icon-action delete-btn btn-trigger-delete" data-id="<%= student._id %>" data-name="<%= student.name %>" title="Delete Student">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        <% } else { %>
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 50px; color: var(--text-muted);">
+              <i class="fa-solid fa-user-slash" style="font-size: 2.4rem; margin-bottom: 12px; display: block; opacity: 0.4;"></i>
+              <h4 style="color: var(--text-main); font-weight: 700; margin-bottom: 6px;">No Students Found</h4>
+              <p style="font-size: 0.88rem; margin-bottom: 16px;">Try adjusting your search criteria or register a new student.</p>
+              <a href="/listing/new" class="btn-erp btn-erp-primary btn-erp-sm">
+                <i class="fa-solid fa-plus"></i> Add New Student
+              </a>
+            </td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 2. CARD GRID VIEW CONTAINER (Hidden by default, toggled via JavaScript) -->
+<div id="gridViewContainer" class="student-grid" style="display: none;">
+  <% if (listings.length > 0) { %>
+    <% listings.forEach(student => { %>
+      <div class="student-card student-grid-card" 
+           data-name="<%= student.name %>" 
+           data-roll="<%= student.rollNumber || '' %>" 
+           data-contact="<%= student.contact %>" 
+           data-grade="<%= student.grade %>" 
+           data-status="<%= student.status || 'Active' %>" 
+           data-fee="<%= student.feesStatus || 'Paid' %>">
+        <div class="student-card-banner">
+          <div class="student-card-avatar-wrap">
+            <img src="<%= student.image %>" alt="<%= student.name %>" class="student-card-avatar" onerror="this.src='https://api.dicebear.com/7.x/avataaars/svg?seed=<%= student.name %>'">
+          </div>
+          <div class="student-card-badges">
+            <span class="badge-status badge-status-<%= (student.status || 'Active').toLowerCase() %>" style="background: rgba(0,0,0,0.5); color: #fff;">
+              <%= student.status || 'Active' %>
+            </span>
+          </div>
+        </div>
+
+        <div class="student-card-body">
+          <h4 class="student-card-name"><%= student.name %></h4>
+          <span class="student-card-roll"><%= student.rollNumber || 'SCH-2026' %> &bull; <%= student.gender || 'Male' %></span>
+
+          <div class="student-info-row">
+            <span>Grade & Sec:</span>
+            <span>Grade <%= student.grade %> (<%= student.section || 'A' %>)</span>
+          </div>
+          <div class="student-info-row">
+            <span>Contact:</span>
+            <span style="font-family: monospace;"><%= student.contact %></span>
+          </div>
+          <div class="student-info-row">
+            <span>Attendance:</span>
+            <span style="color: <%= (student.attendance || 90) >= 85 ? 'var(--success)' : 'var(--warning)' %>;"><%= student.attendance || 90 %>%</span>
+          </div>
+          <div class="student-info-row">
+            <span>Fee Status:</span>
+            <span class="badge-status badge-fee-<%= (student.feesStatus || 'Paid').toLowerCase() %>"><%= student.feesStatus || 'Paid' %></span>
+          </div>
+        </div>
+
+        <div class="student-card-footer">
+          <a href="/listing/<%= student._id %>" class="btn-erp btn-erp-secondary btn-erp-sm">
+            <i class="fa-solid fa-id-card"></i> View Profile
+          </a>
+          <div class="row-actions">
+            <a href="/listing/<%= student._id %>/edit" class="btn-icon-action" title="Edit">
+              <i class="fa-solid fa-pen-to-square"></i>
+            </a>
+            <button type="button" class="btn-icon-action delete-btn btn-trigger-delete" data-id="<%= student._id %>" data-name="<%= student.name %>" title="Delete">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  <% }) %>
+    <% }) %>
+  <% } %>
 </div>

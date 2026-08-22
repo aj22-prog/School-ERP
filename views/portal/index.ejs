@@ -1,0 +1,389 @@
+<% layout("/layouts/boilerplate") %>
+
+<!-- Include Portal Specific CSS -->
+<link rel="stylesheet" href="/css/portal.css">
+
+<!-- Student Welcome Banner -->
+<div class="portal-welcome-banner">
+  <div class="portal-welcome-left">
+    <img src="<%= student.image %>" alt="<%= student.name %>" class="portal-avatar-lg" onerror="this.src='https://api.dicebear.com/7.x/avataaars/svg?seed=<%= student.name %>'">
+    <div>
+      <h2 class="portal-student-title">Welcome, <%= student.name %>!</h2>
+      <div class="portal-meta-badges">
+        <span class="portal-badge-chip">
+          <i class="fa-solid fa-id-card-clip"></i> <%= student.rollNumber || 'SCH-2026-101' %>
+        </span>
+        <span class="portal-badge-chip">
+          <i class="fa-solid fa-graduation-cap"></i> Grade <%= student.grade %> - Section <%= student.section || 'A' %>
+        </span>
+        <span class="portal-badge-chip" style="background: rgba(16, 185, 129, 0.25); border-color: rgba(16, 185, 129, 0.5);">
+          <i class="fa-solid fa-circle-check"></i> <%= student.status || 'Active' %> Student
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 10px;">
+    <button onclick="window.print()" class="btn-erp btn-erp-secondary" style="background: rgba(255, 255, 255, 0.2); color: #fff !important; border: 1px solid rgba(255, 255, 255, 0.3);">
+      <i class="fa-solid fa-print"></i> Print ID Card
+    </button>
+  </div>
+</div>
+
+<!-- Student KPI Overview -->
+<div class="kpi-grid">
+  <!-- Attendance Card -->
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <div class="kpi-icon-wrap kpi-icon-emerald">
+        <i class="fa-solid fa-calendar-check"></i>
+      </div>
+      <span class="kpi-pill kpi-pill-up">
+        <%= (student.attendance || 90) >= 85 ? 'Excellent' : 'Needs Attention' %>
+      </span>
+    </div>
+    <div class="kpi-value"><%= student.attendance || 90 %>%</div>
+    <div class="kpi-label">Cumulative Attendance</div>
+    <div class="kpi-progress">
+      <div class="kpi-progress-bar" style="width: <%= student.attendance || 90 %>%; background: var(--success);"></div>
+    </div>
+  </div>
+
+  <!-- Class & Section -->
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <div class="kpi-icon-wrap kpi-icon-indigo">
+        <i class="fa-solid fa-school"></i>
+      </div>
+      <span class="kpi-pill kpi-pill-neutral">Enrolled</span>
+    </div>
+    <div class="kpi-value">Grade <%= student.grade %></div>
+    <div class="kpi-label">Section <%= student.section || 'A' %> &bull; Class Room 302</div>
+    <div class="kpi-progress">
+      <div class="kpi-progress-bar" style="width: 100%; background: var(--primary);"></div>
+    </div>
+  </div>
+
+  <!-- Fee Status -->
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <div class="kpi-icon-wrap kpi-icon-amber">
+        <i class="fa-solid fa-receipt"></i>
+      </div>
+      <span class="badge-status badge-fee-<%= (student.feesStatus || 'Paid').toLowerCase() %>">
+        <%= student.feesStatus || 'Paid' %>
+      </span>
+    </div>
+    <div class="kpi-value"><%= student.feesStatus === 'Paid' ? 'Cleared' : (student.feesStatus === 'Pending' ? '$450 Due' : 'Overdue') %></div>
+    <div class="kpi-label">Current Term Tuition Fee</div>
+    <div class="kpi-progress">
+      <div class="kpi-progress-bar" style="width: <%= student.feesStatus === 'Paid' ? '100' : '40' %>%; background: <%= student.feesStatus === 'Paid' ? 'var(--success)' : 'var(--warning)' %>;"></div>
+    </div>
+  </div>
+
+  <!-- Next Scheduled Session -->
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <div class="kpi-icon-wrap kpi-icon-sky">
+        <i class="fa-solid fa-clock"></i>
+      </div>
+      <span class="kpi-pill kpi-pill-neutral">09:00 AM</span>
+    </div>
+    <div class="kpi-value" style="font-size: 1.4rem;">Mathematics</div>
+    <div class="kpi-label">Period 1 &bull; Prof. Sharma</div>
+    <div class="kpi-progress">
+      <div class="kpi-progress-bar" style="width: 60%; background: var(--secondary);"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Portal Grid -->
+<div class="analytics-grid" style="grid-template-columns: 360px 1fr; margin-bottom: 28px;">
+  
+  <!-- Left: Official Student ID Card & Personal Profile -->
+  <div style="display: flex; flex-direction: column; gap: 24px;">
+    
+    <!-- Printable Digital ID Card -->
+    <div class="digital-id-card">
+      <i class="fa-solid fa-graduation-cap id-card-watermark"></i>
+
+      <div class="id-card-header">
+        <div class="id-school-info">
+          <h4>EDUSPHERE ACADEMY</h4>
+          <p>OFFICIAL STUDENT IDENTITY CARD</p>
+        </div>
+        <div style="font-size: 1.5rem; opacity: 0.8;">
+          <i class="fa-solid fa-award"></i>
+        </div>
+      </div>
+
+      <div class="id-card-center">
+        <img src="<%= student.image %>" alt="<%= student.name %>" class="id-photo" onerror="this.src='https://api.dicebear.com/7.x/avataaars/svg?seed=<%= student.name %>'">
+        <h3 class="id-student-name"><%= student.name %></h3>
+        <span class="id-student-roll"><%= student.rollNumber || 'SCH-2026-101' %></span>
+      </div>
+
+      <div class="id-meta-grid">
+        <div class="id-meta-item">
+          <span class="id-meta-label">Class</span>
+          <span class="id-meta-val">Grade <%= student.grade %>-<%= student.section || 'A' %></span>
+        </div>
+        <div class="id-meta-item">
+          <span class="id-meta-label">Gender</span>
+          <span class="id-meta-val"><%= student.gender || 'Male' %></span>
+        </div>
+        <div class="id-meta-item">
+          <span class="id-meta-label">Emergency Tel</span>
+          <span class="id-meta-val" style="font-family: monospace; font-size: 0.8rem;"><%= student.contact %></span>
+        </div>
+        <div class="id-meta-item">
+          <span class="id-meta-label">Status</span>
+          <span class="id-meta-val" style="color: #4ade80;"><%= student.status || 'Active' %></span>
+        </div>
+      </div>
+
+      <div class="id-barcode">
+        <div class="barcode-line" style="width: 3px;"></div>
+        <div class="barcode-line" style="width: 6px;"></div>
+        <div class="barcode-line" style="width: 2px;"></div>
+        <div class="barcode-line" style="width: 4px;"></div>
+        <div class="barcode-line" style="width: 1px;"></div>
+        <div class="barcode-line" style="width: 5px;"></div>
+        <div class="barcode-line" style="width: 3px;"></div>
+        <div class="barcode-line" style="width: 8px;"></div>
+        <div class="barcode-line" style="width: 2px;"></div>
+        <div class="barcode-line" style="width: 4px;"></div>
+        <div class="barcode-line" style="width: 6px;"></div>
+        <div class="barcode-line" style="width: 2px;"></div>
+      </div>
+      <div style="text-align: center; font-size: 0.65rem; color: #94a3b8; margin-top: 4px; font-family: monospace;">
+        *<%= student.rollNumber || 'SCH-2026-101' %>*
+      </div>
+    </div>
+
+    <!-- Personal & Guardian Record -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <h3 class="erp-card-title">
+          <i class="fa-solid fa-address-card" style="color: var(--primary);"></i>
+          Guardian & Contact
+        </h3>
+      </div>
+      <div class="erp-card-body">
+        <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.88rem;">
+          <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">
+            <span style="color: var(--text-muted);">Parent / Guardian:</span>
+            <strong style="color: var(--text-main);"><%= student.parentName || 'Recorded on File' %></strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">
+            <span style="color: var(--text-muted);">Emergency Phone:</span>
+            <strong style="font-family: monospace;"><%= student.contact %></strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">
+            <span style="color: var(--text-muted);">Student Email:</span>
+            <span><%= student.email || 'student@school.edu' %></span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-muted);">Address:</span>
+            <span style="text-align: right; max-width: 180px;"><%= student.address || 'Campus Residential' %></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Weekly Timetable + Enrolled Subjects + Notice Board -->
+  <div style="display: flex; flex-direction: column; gap: 24px;">
+
+    <!-- 1. Weekly Class Timetable -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <div>
+          <h3 class="erp-card-title">
+            <i class="fa-solid fa-calendar-days" style="color: var(--secondary);"></i>
+            Weekly Class Schedule & Timetable
+          </h3>
+          <p class="erp-card-subtitle">Term 1 Schedule for Grade <%= student.grade %> (<%= student.section || 'A' %>)</p>
+        </div>
+      </div>
+      <div class="erp-card-body">
+        <div class="timetable-grid">
+          <!-- Mon -->
+          <div class="timetable-day-col">
+            <div class="timetable-day-header">Monday</div>
+            <div class="timetable-period-slot">
+              <span class="period-time">09:00 - 10:00</span>
+              <div class="period-subject">Mathematics</div>
+              <div class="period-room">Room 302</div>
+            </div>
+            <div class="timetable-period-slot">
+              <span class="period-time">10:15 - 11:15</span>
+              <div class="period-subject">Physics Lab</div>
+              <div class="period-room">Lab 2</div>
+            </div>
+            <div class="timetable-period-slot">
+              <span class="period-time">11:30 - 12:30</span>
+              <div class="period-subject">English Lit</div>
+              <div class="period-room">Room 204</div>
+            </div>
+          </div>
+
+          <!-- Tue -->
+          <div class="timetable-day-col">
+            <div class="timetable-day-header">Tuesday</div>
+            <div class="timetable-period-slot">
+              <span class="period-time">09:00 - 10:00</span>
+              <div class="period-subject">Chemistry</div>
+              <div class="period-room">Room 302</div>
+            </div>
+            <div class="timetable-period-slot">
+              <span class="period-time">10:15 - 11:15</span>
+              <div class="period-subject">Computer Sci</div>
+              <div class="period-room">IT Lab 1</div>
+            </div>
+            <div class="timetable-period-slot">
+              <span class="period-time">11:30 - 12:30</span>
+              <div class="period-subject">Social Studies</div>
+              <div class="period-room">Room 105</div>
+            </div>
+          </div>
+
+          <!-- Wed -->
+          <div class="timetable-day-col">
+            <div class="timetable-day-header">Wednesday</div>
+            <div class="timetable-period-slot">
+              <span class="period-time">09:00 - 10:00</span>
+              <div class="period-subject">Mathematics</div>
+              <div class="period-room">Room 302</div>
+            </div>
+            <div class="timetable-period-slot">
+              <span class="period-time">10:15 - 11:15</span>
+              <div class="period-subject">Biology</div>
+              <div class="period-room">Bio Lab</div>
+            </div>
+            <div class="timetable-period-slot">
+              <span class="period-time">11:30 - 12:30</span>
+              <div class="period-subject">Physical Edu</div>
+              <div class="period-room">Main Ground</div>
+            </div>
+          </div>
+
+          <!-- Thu -->
+          <div class="timetable-day-col">
+            <div class="timetable-day-header">Thursday</div>
+            <div class="timetable-period-slot">
+              <span class="period-time">09:00 - 10:00</span>
+              <div class="period-subject">Physics Theory</div>
+              <div class="period-room">Room 302</div>
+            </div>
+            <div class="timetable-period-slot">
+              <span class="period-time">10:15 - 11:15</span>
+              <div class="period-subject">Mathematics</div>
+              <div class="period-room">Room 302</div>
+            </div>
+            <div class="timetable-period-slot">
+              <span class="period-time">11:30 - 12:30</span>
+              <div class="period-subject">Art & Design</div>
+              <div class="period-room">Studio A</div>
+            </div>
+          </div>
+
+          <!-- Fri -->
+          <div class="timetable-day-col">
+            <div class="timetable-day-header">Friday</div>
+            <div class="timetable-period-slot">
+              <span class="period-time">09:00 - 10:00</span>
+              <div class="period-subject">English Gram</div>
+              <div class="period-room">Room 204</div>
+            </div>
+            <div class="timetable-period-slot">
+              <span class="period-time">10:15 - 11:15</span>
+              <div class="period-subject">Computer Sci</div>
+              <div class="period-room">IT Lab 1</div>
+            </div>
+            <div class="timetable-period-slot">
+              <span class="period-time">11:30 - 12:30</span>
+              <div class="period-subject">Library Period</div>
+              <div class="period-room">Library</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Enrolled Subjects & Faculty -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <h3 class="erp-card-title">
+          <i class="fa-solid fa-book" style="color: var(--accent);"></i>
+          Enrolled Courses & Instructors
+        </h3>
+      </div>
+      <div class="erp-card-body">
+        <div class="subject-chips-grid">
+          <div class="subject-chip-card">
+            <div class="subject-icon-box">
+              <i class="fa-solid fa-calculator"></i>
+            </div>
+            <div>
+              <h5 style="font-size: 0.94rem; font-weight: 700; color: var(--text-main); margin-bottom: 2px;">Advanced Math</h5>
+              <span style="font-size: 0.78rem; color: var(--text-muted);">Prof. Sharma &bull; Room 302</span>
+            </div>
+          </div>
+
+          <div class="subject-chip-card">
+            <div class="subject-icon-box" style="background: var(--secondary-light); color: var(--secondary);">
+              <i class="fa-solid fa-atom"></i>
+            </div>
+            <div>
+              <h5 style="font-size: 0.94rem; font-weight: 700; color: var(--text-main); margin-bottom: 2px;">Physics & Lab</h5>
+              <span style="font-size: 0.78rem; color: var(--text-muted);">Dr. Verma &bull; Lab 2</span>
+            </div>
+          </div>
+
+          <div class="subject-chip-card">
+            <div class="subject-icon-box" style="background: var(--success-light); color: var(--success);">
+              <i class="fa-solid fa-code"></i>
+            </div>
+            <div>
+              <h5 style="font-size: 0.94rem; font-weight: 700; color: var(--text-main); margin-bottom: 2px;">Computer Science</h5>
+              <span style="font-size: 0.78rem; color: var(--text-muted);">Prof. Gupta &bull; IT Lab 1</span>
+            </div>
+          </div>
+
+          <div class="subject-chip-card">
+            <div class="subject-icon-box" style="background: var(--warning-light); color: var(--warning);">
+              <i class="fa-solid fa-flask-vial"></i>
+            </div>
+            <div>
+              <h5 style="font-size: 0.94rem; font-weight: 700; color: var(--text-main); margin-bottom: 2px;">Chemistry</h5>
+              <span style="font-size: 0.78rem; color: var(--text-muted);">Dr. Nair &bull; Chemistry Lab</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Student Announcements Feed -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <h3 class="erp-card-title">
+          <i class="fa-solid fa-bullhorn" style="color: var(--primary);"></i>
+          Official Campus Notices & Deadlines
+        </h3>
+      </div>
+      <div class="erp-card-body" style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="student-notice-item">
+          <span class="notice-date">August 28, 2026</span>
+          <h5 class="notice-title">Mid-Term Academic Assessment Schedule</h5>
+          <p class="notice-desc">Mid-term examinations will commence from next week. Check your subject syllabus in classroom.</p>
+        </div>
+        <div class="student-notice-item" style="border-left-color: var(--success);">
+          <span class="notice-date">August 25, 2026</span>
+          <h5 class="notice-title">Annual Sports Week Registration</h5>
+          <p class="notice-desc">Sign-ups for football, track & field, and basketball tournaments are now open at the athletics desk.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
