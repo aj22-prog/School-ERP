@@ -7,7 +7,13 @@
       <i class="fa-solid fa-shapes"></i>
     </div>
     <div>
-      <h2 class="quick-action-title">School Operations Overview</h2>
+      <h2 class="quick-action-title">
+        <% if (typeof currentUser !== 'undefined' && currentUser) { %>
+          Welcome, <%= currentUser.name %>! <span style="font-size: 0.85rem; font-weight: 600; text-transform: uppercase; background: var(--primary-light); color: var(--primary); padding: 3px 10px; border-radius: 20px; vertical-align: middle;"><%= currentUser.role %></span>
+        <% } else { %>
+          School Operations Overview
+        <% } %>
+      </h2>
       <p class="quick-action-sub">Real-time student academic metrics, attendance, and fee tracking</p>
     </div>
   </div>
@@ -15,9 +21,11 @@
     <a href="/api/students/export/csv" class="btn-erp btn-erp-secondary btn-erp-sm">
       <i class="fa-solid fa-file-excel"></i> Export CSV
     </a>
-    <a href="/listing/new" class="btn-erp btn-erp-primary btn-erp-sm">
-      <i class="fa-solid fa-user-plus"></i> Add New Student
-    </a>
+    <% if (typeof isAdmin !== 'undefined' && (isAdmin || isPrincipal)) { %>
+      <a href="/listing/new" class="btn-erp btn-erp-primary btn-erp-sm">
+        <i class="fa-solid fa-user-plus"></i> Add New Student
+      </a>
+    <% } %>
   </div>
 </div>
 

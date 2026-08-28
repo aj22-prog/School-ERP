@@ -36,6 +36,11 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: ""
     },
+    gender: {
+      type: String,
+      enum: ["Male", "Female", "Other"],
+      default: "Male"
+    },
     avatar: {
       type: String,
       default: ""

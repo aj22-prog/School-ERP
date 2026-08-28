@@ -189,8 +189,9 @@ app.get("/register", isGuest, (req, res) => {
 
 app.post("/register", isGuest, async (req, res) => {
   try {
-    const { name, email, password, role, department } = req.body;
+    const { name, email, password, role, department, gender } = req.body;
     const assignedRole = role === "teacher" ? "teacher" : "student";
+    const selectedGender = gender === "Female" ? "Female" : (gender === "Other" ? "Other" : "Male");
 
     const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
     if (existingUser) {
@@ -198,23 +199,47 @@ app.post("/register", isGuest, async (req, res) => {
       return res.redirect("/register");
     }
 
+    const genderParam = selectedGender === "Female" ? "&gender=female" : (selectedGender === "Male" ? "&gender=male" : "");
+    const avatarUrl = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name.trim())}${genderParam}`;
+
     const newUser = new User({
       name: name.trim(),
       email: email.toLowerCase().trim(),
       password,
       role: assignedRole,
       department: department || "",
-      avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name)}`
+      gender: selectedGender,
+      avatar: avatarUrl
     });
 
     if (newUser.role === "student") {
-      const studentMatch = await Listing.findOne({
+      let studentMatch = await Listing.findOne({
         $or: [
           { email: email.toLowerCase().trim() },
           { name: new RegExp(name.trim(), "i") }
         ]
       });
-      if (studentMatch) newUser.studentProfile = studentMatch._id;
+
+      if (!studentMatch) {
+        studentMatch = new Listing({
+          name: newUser.name,
+          email: newUser.email,
+          gender: selectedGender,
+          grade: 10,
+          section: "A",
+          contact: "9876543210",
+          rollNumber: `SCH-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+          status: "Active",
+          attendance: 95,
+          feesStatus: "Paid",
+          parentName: "Guardian on Record",
+          address: "Campus Residential, Block B",
+          image: avatarUrl
+        });
+        await studentMatch.save();
+      }
+
+      newUser.studentProfile = studentMatch._id;
     }
 
     await newUser.save();
@@ -298,20 +323,29 @@ app.get("/portal", isLoggedIn, async (req, res) => {
     }
 
     if (!student) {
-      student = (await Listing.findOne({})) || {
+      const userGender = req.session.user.gender || "Male";
+      const genderParam = userGender === "Female" ? "&gender=female" : (userGender === "Male" ? "&gender=male" : "");
+      const generatedAvatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(req.session.user.name)}${genderParam}`;
+
+      student = new Listing({
         name: req.session.user.name,
-        rollNumber: "SCH-2026-101",
+        email: req.session.user.email,
+        gender: userGender,
         grade: 10,
         section: "A",
         contact: "9876543210",
-        email: req.session.user.email,
-        parentName: "Parent / Guardian",
-        gender: "Male",
+        rollNumber: `SCH-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
         status: "Active",
-        attendance: 94,
+        attendance: 95,
         feesStatus: "Paid",
-        image: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(req.session.user.name)}`
-      };
+        parentName: "Guardian on Record",
+        address: "Campus Residential, Block B",
+        image: req.session.user.avatar || generatedAvatar
+      });
+      await student.save();
+
+      await User.findByIdAndUpdate(req.session.user._id, { studentProfile: student._id });
+      req.session.user.studentProfile = student._id;
     }
 
     res.render("portal/index", {
@@ -457,7 +491,9 @@ app.post("/listing", isLoggedIn, canCreateStudent, upload.single("listing[image]
     } else if (listingData.imageUrl && listingData.imageUrl.trim() !== "") {
       newListing.image = listingData.imageUrl.trim();
     } else {
-      newListing.image = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(newListing.name || "student")}`;
+      const studentGender = newListing.gender || "Male";
+      const genderParam = studentGender === "Female" ? "&gender=female" : (studentGender === "Male" ? "&gender=male" : "");
+      newListing.image = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(newListing.name || "student")}${genderParam}`;
     }
 
     if (!newListing.rollNumber || newListing.rollNumber.trim() === "") {

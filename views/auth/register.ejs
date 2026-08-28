@@ -55,7 +55,20 @@
             <label class="auth-label" for="regName">Full Name</label>
             <div class="auth-input-wrap">
               <i class="fa-regular fa-user auth-input-icon"></i>
-              <input type="text" id="regName" name="name" class="auth-input" placeholder="e.g. Aarav Sharma" autocomplete="off" required>
+              <input type="text" id="regName" name="name" class="auth-input" placeholder="e.g. Rahul Sharma / Ananya Verma" autocomplete="off" required>
+            </div>
+          </div>
+
+          <!-- Gender Selection for Avatar -->
+          <div class="auth-form-group">
+            <label class="auth-label" for="regGender">Gender / Profile Avatar</label>
+            <div class="auth-input-wrap">
+              <i class="fa-solid fa-venus-mars auth-input-icon"></i>
+              <select id="regGender" name="gender" class="auth-input" style="cursor: pointer;" required>
+                <option value="Male">Male (Boy Avatar)</option>
+                <option value="Female">Female (Girl Avatar)</option>
+                <option value="Other">Other</option>
+              </select>
             </div>
           </div>
 
